@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Batalha</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: "Georgia", serif;
+            background: linear-gradient(to bottom, #cbbfa9, #a49682);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .battle-container {
+            display: flex;
+            justify-content: space-around;
+            width: 80%;
+            align-items: center;
+        }
+
+        .player, .enemy {
+            text-align: center;
+        }
+
+        .player img, .enemy img {
+            width: 200px;
+            border: 4px solid black;
+            object-fit: cover;
+        }
+
+        .icons {
+            margin-top: 8px;
+            font-weight: bold;
+        }
+
+        #log {
+            border: 2px solid black;
+            background-color: rgba(255, 255, 255, 0.8);
+            width: 70%;
+            height: 200px;
+            margin-top: 25px;
+            padding: 8px;
+        }
+
+        #log p {
+            text-align: center;
+            margin: 0 0 4px 0;
+            font-weight: bold;
+        }
+
+        #historico {
+            width: 100%;
+            height: 170px;
+            resize: none;
+            border: none;
+            background: transparent;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .actions button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+
+        .actions button:hover {
+            transform: scale(1.06);
+        }
+
+        .attack-btn {
+            background-color: #c0392b;
+            color: white;
+        }
+
+        .heal-btn {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+    </style>
+</head>
+<body>
+<div class="battle-container">
+    <div class="player">
+        <img id="playerImg" src="" alt="Player">
+        <h3 id="playerClass">Player</h3>
+        <div class="icons">
+            ❤️ HP: <span id="playerHp">--</span>
+        </div>
+    </div>
+
+    <div class="enemy">
+        <img id="enemyImg" src="" alt="Enemy">
+        <h3 id="enemyClass">Enemy</h3>
+        <div class="icons">
+            ❤️ HP: <span id="enemyHp">--</span>
+        </div>
+    </div>
+</div>
+
+<div class="actions">
+    <button id="btnAtacar" class="attack-btn">⚔️ Atacar</button>
+    <button id="btnCurar" class="heal-btn">💖 Curar</button>
+</div>
+
+<div id="log">
+    <p>Histórico</p>
+    <textarea id="historico" readonly></textarea>
+</div>
+
+<script>
+        const API_BASE = "http://localhost:8090/batalha";
+
+        const uiClass = localStorage.getItem("uiClass");
+        const backendClasse = localStorage.getItem("backendClasse");
+
+        const playerImg = document.getElementById("playerImg");
+        const enemyImg = document.getElementById("enemyImg");
+        const playerClassLbl = document.getElementById("playerClass");
+        const enemyClassLbl = document.getElementById("enemyClass");
+        const playerHpSpan = document.getElementById("playerHp");
+        const enemyHpSpan = document.getElementById("enemyHp");
+        const historico = document.getElementById("historico");
+        const btnAtacar = document.getElementById("btnAtacar");
+        const btnCurar = document.getElementById("btnCurar");
+
+        let batalhaId = null;
+        let jogadorId = null;
+
+        if (!backendClasse) {
+        window.location.href = "index.html";
+    }
+
+        function mapUiClassToImg(name) {
+        switch (name) {
+        case "WARRIOR":
+        case "GUERREIRO":
+        return "https://eldenring.wiki.fextralife.com/file/Elden-Ring/warrior_class_elden_ring_wiki_guide_270px.png";
+        case "ASTROLOGER":
+        case "MAGO":
+        return "https://eldenring.wiki.fextralife.com/file/Elden-Ring/astrologer_class_elden_ring_wiki_guide_200px.png";
+        case "BANDIT":
+        case "ARQUEIRO":
+        return "https://eldenring.wiki.fextralife.com/file/Elden-Ring/bandit_class_elden_ring_wiki_guide_200px.png";
+        default:
+        return "https://eldenring.wiki.fextralife.com/file/Elden-Ring/warrior_class_elden_ring_wiki_guide_270px.png";
+    }
+    }
+
+        function log(msg) {
+        historico.value += msg + "\n";
+        historico.scrollTop = historico.scrollHeight;
+    }
+
+        function desabilitarBotoes() {
+        btnAtacar.disabled = true;
+        btnCurar.disabled = true;
+        btnAtacar.classList.add("disabled");
+        btnCurar.classList.add("disabled");
+    }
+
+        function aplicarProximasAcoes(lista) {
+        if (!Array.isArray(lista) || lista.length === 0) return;
+
+        const podeAtacar = lista.includes("ATACAR");
+        const podeCurar = lista.includes("CURAR");
+
+        btnAtacar.disabled = !podeAtacar;
+        btnCurar.disabled = !podeCurar;
+
+        btnAtacar.classList.toggle("disabled", !podeAtacar);
+        btnCurar.classList.toggle("disabled", !podeCurar);
+    }
+
+        function atualizarTelaComResultado(data, isInicial) {
+        if (!data) return;
+
+        if (data.batalhaId !== undefined) batalhaId = data.batalhaId;
+        if (data.jogadorId !== undefined) jogadorId = data.jogadorId;
+
+        if (data.nomeClasseJogador) {
+        playerClassLbl.textContent = data.nomeClasseJogador;
+        playerImg.src = mapUiClassToImg(data.nomeClasseJogador);
+    } else if (uiClass) {
+        playerClassLbl.textContent = uiClass;
+        playerImg.src = mapUiClassToImg(uiClass);
+    }
+
+        if (data.nomeClasseAdversario) {
+        enemyClassLbl.textContent = data.nomeClasseAdversario;
+        enemyImg.src = mapUiClassToImg(data.nomeClasseAdversario);
+    }
+
+        if (data.vidaJogador !== undefined) playerHpSpan.textContent = data.vidaJogador;
+        if (data.vidaAdversario !== undefined) enemyHpSpan.textContent = data.vidaAdversario;
+
+        if (Array.isArray(data.historicoAcoes)) {
+        if (isInicial) historico.value = "";
+        data.historicoAcoes.forEach(msg => log(msg));
+    }
+
+        if (Array.isArray(data.proximasAcoesPossiveis)) {
+        aplicarProximasAcoes(data.proximasAcoesPossiveis);
+    }
+
+        if (data.statusBatalha && data.statusBatalha !== "EM_ANDAMENTO") {
+        if (data.statusBatalha === "VITORIA_JOGADOR") log("Status: VITÓRIA DO JOGADOR");
+        else if (data.statusBatalha === "DERROTA_JOGADOR") log("Status: DERROTA DO JOGADOR");
+        else log("Status final: " + data.statusBatalha);
+        desabilitarBotoes();
+    }
+    }
+
+        async function iniciarBatalha() {
+        try {
+        const resp = await fetch(`${API_BASE}/iniciar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ classeEscolhida: backendClasse })
+    });
+
+        if (!resp.ok) {
+        log("Erro ao iniciar batalha: " + resp.status);
+        desabilitarBotoes();
+        return;
+    }
+
+        const data = await resp.json();
+        atualizarTelaComResultado(data, true);
+    } catch (e) {
+        log("Falha ao comunicar com o servidor ao iniciar: " + e.message);
+        desabilitarBotoes();
+    }
+    }
+
+        async function enviarAcao(acaoEnum) {
+        if (!batalhaId || !jogadorId) {
+        log("Batalha não inicializada corretamente.");
+        return;
+    }
+
+        try {
+        const resp = await fetch(`${API_BASE}/turno`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+        batalhaId: batalhaId,
+        jogadorId: jogadorId,
+        acao: acaoEnum
+    })
+    });
+
+        if (!resp.ok) {
+        log("Erro ao processar turno: " + resp.status);
+        return;
+    }
+
+        const data = await resp.json();
+        atualizarTelaComResultado(data, false);
+    } catch (e) {
+        log("Falha ao comunicar com o servidor no turno: " + e.message);
+    }
+    }
+
+        btnAtacar.addEventListener("click", () => enviarAcao("ATACAR"));
+        btnCurar.addEventListener("click", () => enviarAcao("CURAR"));
+
+        iniciarBatalha();
+</script>
+</body>
+</html>

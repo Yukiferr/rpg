@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Selection</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <div class="card" onclick="selectClass(this)">
+        <img src="https://eldenring.wiki.fextralife.com/file/Elden-Ring/warrior_class_elden_ring_wiki_guide_270px.png" alt="Warrior">
+        <h3>WARRIOR</h3>
+    </div>
+    <div class="card" onclick="selectClass(this)">
+        <img src="https://eldenring.wiki.fextralife.com/file/Elden-Ring/astrologer_class_elden_ring_wiki_guide_200px.png" alt="Astrologer">
+        <h3>ASTROLOGER</h3>
+    </div>
+    <div class="card" onclick="selectClass(this)">
+        <img src="https://eldenring.wiki.fextralife.com/file/Elden-Ring/bandit_class_elden_ring_wiki_guide_200px.png" alt="Bandit">
+        <h3>BANDIT</h3>
+    </div>
+</div>
+<script>
+    function selectClass(element) {
+    const uiClass = element.querySelector('h3').textContent.trim();
+    let backendClasse;
+
+    switch (uiClass) {
+    case "WARRIOR":
+    backendClasse = "GUERREIRO";
+    break;
+    case "ASTROLOGER":
+    backendClasse = "MAGO";
+    break;
+    case "BANDIT":
+    backendClasse = "ARQUEIRO";
+    break;
+    default:
+    backendClasse = "GUERREIRO";
+    }
+
+    localStorage.setItem("uiClass", uiClass);
+    localStorage.setItem("backendClasse", backendClasse);
+
+    window.location.href = "batalha.html";
+    }
+</script>
+</body>
+</html>
